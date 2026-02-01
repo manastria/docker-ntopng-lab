@@ -1,0 +1,40 @@
+services:
+  # Étape 1 : Génération des fichiers de test et de l'index
+  generator:
+    image: alpine
+    volumes:
+      - shared_data:/data
+    command: >
+      sh -c "echo '<html><body><h1>Serveur de test - Labo BTS SIO</h1><ul><li><a href=\"file_1M.dat\">Fichier 1 Mo</a></li><li><a href=\"file_10M.dat\">Fichier 10 Mo</a></li><li><a href=\"file_50M.dat\">Fichier 50 Mo</a></li><li><a href=\"file_100M.dat\">Fichier 100 Mo</a></li><li><a href=\"file_500M.dat\">Fichier 500 Mo</a></li></ul></body></html>' > /data/index.html &&
+             dd if=/dev/urandom of=/data/file_1M.dat bs=1M count=1 &&
+             dd if=/dev/urandom of=/data/file_10M.dat bs=1M count=10 &&
+             dd if=/dev/urandom of=/data/file_50M.dat bs=1M count=50 &&
+             dd if=/dev/urandom of=/data/file_100M.dat bs=1M count=100 &&
+             dd if=/dev/urandom of=/data/file_500M.dat bs=1M count=500 &&
+             echo 'Fichiers et index générés avec succès.'"
+
+  # Étape 2 : Serveur Web (HTTP)
+  web-server:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - shared_data:/usr/share/nginx/html
+    depends_on:
+      - generator
+
+  # Étape 3 : Serveur FTP
+  ftp-server:
+    image: delfer/alpine-ftp-server
+    ports:
+      - "21:21"
+      - "21000-21010:21000-21010"
+    environment:
+      - USERS=ntop|pass123
+    volumes:
+      - shared_data:/ftp/ntop
+    depends_on:
+      - generator
+
+volumes:
+  shared_data:
